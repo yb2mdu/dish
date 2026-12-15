@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perancang Profil Parabola</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#0A1420; --panel:#101B2C; --border:#223349; --grid:#1C2E47;
+    --axis:#2E4160; --teal:#5EEAD4; --amber:#FBBF24;
+    --text:#E7EEF7; --sub:#7C8FA8; --faint:#4B5C74; --row-alt:#0D1826;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Space Grotesk', sans-serif;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  .wrap{ max-width:1100px; margin:0 auto; padding:32px 20px 48px; }
+
+  .eyebrow{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .eyebrow .icon-box{
+    background:var(--panel); border:1px solid var(--border); border-radius:6px;
+    width:34px; height:34px; display:flex; align-items:center; justify-content:center;
+  }
+  .eyebrow span{ font-size:11px; letter-spacing:2px; color:var(--sub); }
+  h1{ font-size:26px; font-weight:600; margin:4px 0 4px; }
+  .subtitle{ font-size:14px; color:var(--sub); margin:0 0 24px; max-width:640px; }
+
+  .grid-layout{ display:grid; grid-template-columns: 280px 1fr; gap:20px; }
+  @media (max-width: 860px){ .grid-layout{ grid-template-columns: 1fr; } }
+
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:20px; }
+  .panel.controls{ height:fit-content; display:flex; flex-direction:column; gap:20px; }
+
+  label.field-label{ font-size:11px; letter-spacing:1px; color:var(--sub); display:block; margin-bottom:6px; }
+  input[type=number]{
+    width:100%; background:var(--bg); border:1px solid var(--border); border-radius:6px;
+    padding:9px 12px; color:var(--text); font-size:14px; outline:none;
+  }
+  input[type=number]:focus{ border-color:var(--teal); }
+  .hint{ font-size:11px; color:var(--faint); margin-top:5px; }
+
+  .range-row{ display:flex; justify-content:space-between; margin-bottom:6px; }
+  .range-row .val{ color:var(--teal); font-size:12px; }
+  input[type=range]{ width:100%; accent-color:var(--teal); }
+
+  .stats{ padding-top:14px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px; }
+  .stat-row{ display:flex; justify-content:space-between; align-items:center; }
+  .stat-row .label{ font-size:12px; color:var(--sub); }
+  .stat-row .value{ font-size:14px; font-weight:600; }
+  .stat-row .value.accent{ color:var(--teal); }
+
+  button.export-btn{
+    width:100%; background:var(--teal); color:var(--bg); border:none; border-radius:6px;
+    padding:10px; font-weight:600; font-size:14px; cursor:pointer; font-family:'JetBrains Mono',monospace;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  button.export-btn:hover{ opacity:0.9; }
+  #refreshF107:hover{ opacity:0.8; }
+  @keyframes spin{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  .spinning{ animation:spin 0.9s linear infinite; }
+
+  .svg-wrap{ position:relative; }
+  .scale-badge{
+    position:absolute; top:14px; right:14px; background:#0A1420; border:1px solid var(--border);
+    border-radius:5px; padding:4px 9px; font-size:10.5px; color:var(--teal); letter-spacing:0.5px;
+  }
+  #dishSvg{ width:100%; height:auto; display:block; }
+  .svg-caption{ display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; color:var(--faint); }
+  .shape-note{ font-size:12px; color:var(--amber); margin-top:6px; }
+
+  .table-panel{ margin-top:20px; border-radius:10px; overflow:hidden; background:var(--panel); border:1px solid var(--border); }
+  .table-header{ display:flex; align-items:center; gap:8px; padding:14px 20px; border-bottom:1px solid var(--border); font-size:14px; font-weight:500; }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  thead th{ text-align:left; padding:8px 20px; font-weight:400; color:var(--sub); }
+  tbody td{ padding:6px 20px; border-top:1px solid var(--grid); }
+  tbody tr:nth-child(even){ background:var(--row-alt); }
+  tbody tr.vertex-row td{ color:var(--amber); }
+
+  .lang-bar{ display:flex; justify-content:flex-end; margin-bottom:10px; }
+  .lang-switch{ display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:var(--panel); }
+  .lang-switch button{ background:transparent; border:none; color:var(--sub); font-size:12px; padding:6px 12px; cursor:pointer; letter-spacing:1px; }
+  .lang-switch button.active{ background:var(--teal); color:var(--bg); font-weight:600; }
+  .formula-note{ font-size:11px; color:var(--faint); margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="lang-bar">
+    <div class="lang-switch mono" role="group" aria-label="Language">
+      <button type="button" id="langId" data-lang="id">ID</button>
+      <button type="button" id="langEn" data-lang="en">EN</button>
+    </div>
+  </div>
+
+  <div class="eyebrow">
+    <div class="icon-box">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 10a8 8 0 0 1 16 0"></path>
+        <line x1="12" y1="10" x2="12" y2="22"></line>
+        <circle cx="12" cy="4" r="2"></circle>
+      </svg>
+    </div>
+    <span>DISH PROFILE CALCULATOR</span>
+  </div>
+  <h1>Perancang Profil Parabola</h1>
+  <p class="subtitle" data-i18n="subtitle">Masukkan diameter dan kedalaman piring — sistem menghitung kurva parabola dan titik ukur dari tepi ke vertek, digambar dengan skala X:Y 1:1.</p>
+
+  <div class="grid-layout">
+    <!-- controls -->
+    <div class="panel controls">
+      <div>
+        <label class="field-label" data-i18n="lblD">DIAMETER D (cm)</label>
+        <input type="number" id="inputD" value="480" class="mono">
+      </div>
+      <div>
+        <label class="field-label" data-i18n="lblDepth">KEDALAMAN d (cm)</label>
+        <input type="number" id="inputDepth" value="52" class="mono">
+        <div class="hint" data-i18n="hintDepth">Diukur dari vertek (titik terdalam) ke bidang tepi piring.</div>
+      </div>
+      <div>
+        <div class="range-row">
+          <label class="field-label" style="margin-bottom:0;" data-i18n="lblPoints">JUMLAH TITIK</label>
+          <span class="val mono" id="pointsVal">16</span>
+        </div>
+        <input type="range" id="inputPoints" min="4" max="60" value="16">
+        <div class="hint" data-i18n="hintPoints">Semakin banyak titik, semakin mulus lengkungan yang bisa dibentuk.</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-row"><span class="label mono">Radius (R)</span><span class="value mono" id="statR">—</span></div>
+        <div class="stat-row"><span class="label mono" data-i18n="lblFocal">Panjang Fokus (f)</span><span class="value mono accent" id="statF">—</span></div>
+        <div class="stat-row"><span class="label mono" data-i18n="lblFD">Rasio f/D</span><span class="value mono accent" id="statFD">—</span></div>
+      </div>
+
+      <div style="padding-top:14px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:16px;">
+        <span class="mono" style="font-size:11px; letter-spacing:2px; color:var(--teal);" data-i18n="secParams">PARAMETER RF</span>
+        <div>
+          <label class="field-label" data-i18n="lblFreq">FREKUENSI (MHz)</label>
+          <input type="number" id="inputFreq" value="1296" class="mono">
+        </div>
+        <div>
+          <label class="field-label">APERTURE EFFICIENCY (%)</label>
+          <input type="number" id="inputEff" value="55" class="mono">
+        </div>
+        <div>
+          <label class="field-label">ILLUMINATION TAPER (dB)</label>
+          <input type="number" id="inputTaper" value="12" class="mono">
+          <div class="hint" data-i18n="hintTaper">Edge taper feed, memengaruhi lebar berkas &amp; spillover.</div>
+        </div>
+        <div>
+          <label class="field-label">SYSTEM NOISE T_sys (K)</label>
+          <input type="number" id="inputTsys" value="95" class="mono">
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="range-row" style="margin-bottom:2px;">
+          <span class="mono" style="font-size:11px; letter-spacing:2px; color:var(--teal);" data-i18n="secResults">HASIL RF</span>
+          <button id="refreshF107" class="mono" style="display:flex; align-items:center; gap:4px; font-size:10px; padding:4px 7px; border-radius:5px; background:transparent; border:1px solid var(--border); color:var(--sub); cursor:pointer;">
+            <svg id="refreshIcon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
+            <span data-i18n="refresh">refresh</span>
+          </button>
+        </div>
+        <div id="f107Badge" class="mono" style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border-radius:6px; font-size:11px; background:var(--bg); border:1px solid var(--border);">
+          <span style="color:var(--sub);">F10.7 (2800 MHz)</span>
+          <span id="f107Value" style="font-weight:600; color:var(--sub);">memuat…</span>
+        </div>
+        <div class="hint" id="f107Note"></div>
+
+        <div class="stat-row"><span class="label mono" data-i18n="lblLambda">Wave Length (λ)</span><span class="value mono" id="statLambda">—</span></div>
+        <div class="stat-row"><span class="label mono">Peak Gain</span><span class="value mono accent" id="statGain">—</span></div>
+        <div class="stat-row"><span class="label mono">G/T</span><span class="value mono accent" id="statGT">—</span></div>
+        <div class="stat-row"><span class="label mono">Noise Figure</span><span class="value mono" id="statNF">—</span></div>
+        <div class="stat-row"><span class="label mono" data-i18n="lblSun">Sun Noise (est.)</span><span class="value mono accent" id="statSun">—</span></div>
+        <div class="hint" data-i18n="hintSun">Sun Noise dikalibrasi dari fluks matahari F10.7 harian (NOAA SWPC), diekstrapolasi ke frekuensi target — tetap estimasi, bukan hasil ukur langsung.</div>
+      </div>
+
+      <button class="export-btn" id="exportBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0A1420" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Export CSV</span>
+      </button>
+    </div>
+
+    <!-- drawing -->
+    <div class="panel">
+      <div class="svg-wrap">
+        <span class="scale-badge mono" data-i18n="scaleBadge">SKALA 1:1</span>
+        <svg id="dishSvg" viewBox="0 0 680 300"></svg>
+      </div>
+      <div class="svg-caption">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4B5C74" stroke-width="2"><line x1="22" y1="12" x2="18" y2="12"></line><line x1="6" y1="12" x2="2" y2="12"></line><line x1="12" y1="6" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="18"></line><circle cx="12" cy="12" r="6"></circle></svg>
+        <span id="gridCaption">Titik teal menandai lokasi pengukuran • kotak grid = 50 cm</span>
+      </div>
+      <div class="shape-note mono" id="shapeNote" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- table -->
+  <div class="table-panel">
+    <div class="table-header">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2"><path d="M2 12h20M2 12l4-4M2 12l4 4M22 12l-4-4M22 12l-4 4"></path></svg>
+      <span data-i18n="tableTitle">Tabel Dimensi — Tepi Luar hingga Vertek</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="mono">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th data-i18n="thDiam">Diameter (cm)</th>
+            <th data-i18n="thRadius">Jari-jari (cm)</th>
+            <th data-i18n="thDepth">Kedalaman dari vertek (cm)</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="formula-note mono" data-i18n="formulaNote">Rumus: f = D² / (16d) &nbsp;•&nbsp; y(r) = r² / (4f) &nbsp;•&nbsp; kedalaman diukur tegak lurus dari bidang mulut piring ke vertek. Gambar memakai skala sumbu X dan Y yang sama sehingga bentuk cekungan tampil sesuai proporsi asli.</p>
+</div>
+
+<script>
+  const inputD = document.getElementById('inputD');
+  const inputDepth = document.getElementById('inputDepth');
+  const inputPoints = document.getElementById('inputPoints');
+  const pointsVal = document.getElementById('pointsVal');
+  const statR = document.getElementById('statR');
+  const statF = document.getElementById('statF');
+  const statFD = document.getElementById('statFD');
+  const inputFreq = document.getElementById('inputFreq');
+  const inputEff = document.getElementById('inputEff');
+  const inputTaper = document.getElementById('inputTaper');
+  const inputTsys = document.getElementById('inputTsys');
+  const statLambda = document.getElementById('statLambda');
+  const statGain = document.getElementById('statGain');
+  const statGT = document.getElementById('statGT');
+  const statNF = document.getElementById('statNF');
+  const statSun = document.getElementById('statSun');
+  const refreshBtn = document.getElementById('refreshF107');
+  const refreshIcon = document.getElementById('refreshIcon');
+  const f107Badge = document.getElementById('f107Badge');
+  const f107ValueEl = document.getElementById('f107Value');
+  const f107Note = document.getElementById('f107Note');
+
+  let f107 = 100, f107Date = null, f107Status = 'loading'; // SFU, fallback default
+  const svg = document.getElementById('dishSvg');
+  const tableBody = document.getElementById('tableBody');
+  const exportBtn = document.getElementById('exportBtn');
+  const gridCaption = document.getElementById('gridCaption');
+  const shapeNote = document.getElementById('shapeNote');
+
+
+  // ---------------- i18n ----------------
+  const I18N = {
+    id: {
+      pageTitle: 'Perancang Profil Parabola',
+      subtitle: 'Masukkan diameter dan kedalaman piring — sistem menghitung kurva parabola dan titik ukur dari tepi ke vertek, digambar dengan skala X:Y 1:1.',
+      lblD: 'DIAMETER D (cm)', lblDepth: 'KEDALAMAN d (cm)',
+      hintDepth: 'Diukur dari vertek (titik terdalam) ke bidang tepi piring.',
+      lblPoints: 'JUMLAH TITIK',
+      hintPoints: 'Semakin banyak titik, semakin mulus lengkungan yang bisa dibentuk.',
+      lblFocal: 'Panjang Fokus (f)', lblFD: 'Rasio f/D',
+      secParams: 'PARAMETER RF', lblFreq: 'FREKUENSI (MHz)',
+      hintTaper: 'Edge taper feed, memengaruhi lebar berkas &amp; spillover.',
+      secResults: 'HASIL RF', refresh: 'refresh',
+      lblLambda: 'Wave Length (λ)', lblSun: 'Sun Noise (est.)',
+      hintSun: 'Sun Noise dikalibrasi dari fluks matahari F10.7 harian (NOAA SWPC), diekstrapolasi ke frekuensi target — tetap estimasi, bukan hasil ukur langsung.',
+      scaleBadge: 'SKALA 1:1',
+      tableTitle: 'Tabel Dimensi — Tepi Luar hingga Vertek',
+      thDiam: 'Diameter (cm)', thRadius: 'Jari-jari (cm)', thDepth: 'Kedalaman dari vertek (cm)',
+      formulaNote: 'Rumus: f = D² / (16d) &nbsp;•&nbsp; y(r) = r² / (4f) &nbsp;•&nbsp; kedalaman diukur tegak lurus dari bidang mulut piring ke vertek. Gambar memakai skala sumbu X dan Y yang sama sehingga bentuk cekungan tampil sesuai proporsi asli.',
+      loading: 'memuat…', estimate: 'PERKIRAAN',
+      noteDate: (d) => `Data tanggal ${d} dari NOAA SWPC.`,
+      noteFail: 'Gagal mengambil data harian dari NOAA SWPC — memakai nilai perkiraan (100 SFU, aktivitas moderat).',
+      gridCaption: (g) => `Titik teal menandai lokasi pengukuran • kotak grid = ${g} cm`,
+      shallow: 'f/D besar → piring relatif landai (dangkal) dibanding diameternya.',
+      deep: 'f/D kecil → piring cukup dalam/cekung dibanding diameternya.',
+      vertex: 'VERTEK',
+      csvHeader: 'No,Diameter (cm),Jari-jari (cm),Kedalaman dari vertek (cm)',
+      locale: 'id-ID'
+    },
+    en: {
+      pageTitle: 'Parabolic Dish Profile Designer',
+      subtitle: 'Enter the dish diameter and depth — the tool computes the parabola curve and measurement points from the rim to the vertex, drawn at a true 1:1 X:Y scale.',
+      lblD: 'DIAMETER D (cm)', lblDepth: 'DEPTH d (cm)',
+      hintDepth: 'Measured from the vertex (deepest point) to the rim plane.',
+      lblPoints: 'NUMBER OF POINTS',
+      hintPoints: 'More points give a smoother curve when building the dish.',
+      lblFocal: 'Focal Length (f)', lblFD: 'f/D Ratio',
+      secParams: 'RF PARAMETERS', lblFreq: 'FREQUENCY (MHz)',
+      hintTaper: 'Feed edge taper; affects beamwidth &amp; spillover.',
+      secResults: 'RF RESULTS', refresh: 'refresh',
+      lblLambda: 'Wavelength (λ)', lblSun: 'Sun Noise (est.)',
+      hintSun: 'Sun Noise is calibrated from the daily F10.7 solar flux (NOAA SWPC) and extrapolated to the target frequency — still an estimate, not a direct measurement.',
+      scaleBadge: 'SCALE 1:1',
+      tableTitle: 'Dimension Table — Rim to Vertex',
+      thDiam: 'Diameter (cm)', thRadius: 'Radius (cm)', thDepth: 'Depth from vertex (cm)',
+      formulaNote: 'Formulas: f = D² / (16d) &nbsp;•&nbsp; y(r) = r² / (4f) &nbsp;•&nbsp; depth is measured perpendicular from the dish rim plane to the vertex. The drawing uses the same X and Y scale so the dish curvature appears in true proportion.',
+      loading: 'loading…', estimate: 'ESTIMATE',
+      noteDate: (d) => `Data dated ${d} from NOAA SWPC.`,
+      noteFail: 'Could not fetch daily data from NOAA SWPC — using an estimated value (100 SFU, moderate activity).',
+      gridCaption: (g) => `Teal dots mark the measurement points • grid square = ${g} cm`,
+      shallow: 'Large f/D → relatively shallow (flat) dish for its diameter.',
+      deep: 'Small f/D → fairly deep (curved) dish for its diameter.',
+      vertex: 'VERTEX',
+      csvHeader: 'No,Diameter (cm),Radius (cm),Depth from vertex (cm)',
+      locale: 'en-US'
+    }
+  };
+
+  let lang = 'id';
+  try{
+    const saved = localStorage.getItem('pd_lang');
+    if(saved === 'id' || saved === 'en') lang = saved;
+    else lang = (navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en';
+  }catch(e){
+    lang = (navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en';
+  }
+  const t = (key) => I18N[lang][key];
+
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.title = t('pageTitle');
+    document.querySelectorAll('[data-i18n]').forEach(node => {
+      const v = I18N[lang][node.getAttribute('data-i18n')];
+      if(typeof v === 'string') node.innerHTML = v;
+    });
+    document.querySelectorAll('.lang-switch button').forEach(b => {
+      b.classList.toggle('active', b.dataset.lang === lang);
+    });
+    renderF107();
+    compute();
+  }
+  function setLang(l){
+    lang = l;
+    try{ localStorage.setItem('pd_lang', l); }catch(e){}
+    applyLang();
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs){
+    const e = document.createElementNS(NS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  function fmt(n, d=2){
+    return Number(n).toLocaleString(I18N[lang].locale, {minimumFractionDigits:d, maximumFractionDigits:d});
+  }
+  function niceNumber(range){
+    if(range <= 0) return 1;
+    const exponent = Math.floor(Math.log10(range));
+    const fraction = range / Math.pow(10, exponent);
+    let niceFraction;
+    if (fraction < 1.5) niceFraction = 1;
+    else if (fraction < 3) niceFraction = 2;
+    else if (fraction < 7) niceFraction = 5;
+    else niceFraction = 10;
+    return niceFraction * Math.pow(10, exponent);
+  }
+
+  let currentTableData = [];
+  let currentD = 480, currentDepth = 52;
+
+  function renderF107(){
+    if(f107Status === 'loading'){
+      f107Badge.style.borderColor = 'var(--border)';
+      f107ValueEl.style.color = 'var(--sub)';
+      f107ValueEl.textContent = t('loading');
+      f107Note.textContent = '';
+    } else if(f107Status === 'live'){
+      f107Badge.style.borderColor = 'var(--teal)';
+      f107ValueEl.style.color = 'var(--teal)';
+      f107ValueEl.textContent = fmt(f107,1) + ' SFU • LIVE';
+      f107Note.textContent = f107Date ? t('noteDate')(f107Date) : '';
+    } else {
+      f107Badge.style.borderColor = 'var(--amber)';
+      f107ValueEl.style.color = 'var(--amber)';
+      f107ValueEl.textContent = fmt(f107,1) + ' SFU • ' + t('estimate');
+      f107Note.textContent = t('noteFail');
+    }
+  }
+
+  async function fetchF107(){
+    f107Status = 'loading';
+    renderF107();
+    refreshIcon.classList.add('spinning');
+    try{
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      const res = await fetch('https://services.swpc.noaa.gov/json/f107_cm_flux.json', { signal: controller.signal });
+      clearTimeout(timer);
+      if(!res.ok) throw new Error('bad response');
+      const data = await res.json();
+      const arr = Array.isArray(data) ? data : (data && data.data) || [];
+      if(!arr.length) throw new Error('empty');
+      const last = arr[arr.length - 1];
+      const fluxVal = Number(last.flux ?? last.f107 ?? last.observed_flux);
+      if(!isFinite(fluxVal) || fluxVal <= 0) throw new Error('invalid flux');
+      f107 = fluxVal;
+      f107Date = last.time_tag || last.date || null;
+      f107Status = 'live';
+    } catch(e){
+      f107 = 100; // typical moderate-activity fallback (SFU)
+      f107Date = null;
+      f107Status = 'fallback';
+    }
+    refreshIcon.classList.remove('spinning');
+    renderF107();
+    compute();
+  }
+
+  function compute(){
+    const D = Math.max(parseFloat(inputD.value) || 0.1, 0.1);
+    const depth = Math.max(parseFloat(inputDepth.value) || 0.1, 0.1);
+    const N = Math.min(Math.max(parseInt(inputPoints.value) || 2, 2), 100);
+    const R = D / 2;
+    const f = (D * D) / (16 * depth);
+    const fOverD = f / D;
+
+    currentD = D; currentDepth = depth;
+
+    pointsVal.textContent = N;
+    statR.textContent = fmt(R) + ' cm';
+    statF.textContent = fmt(f) + ' cm';
+    statFD.textContent = fmt(fOverD, 3);
+
+    // ---- RF performance estimates ----
+    const freq = Math.max(parseFloat(inputFreq.value) || 0.1, 0.1); // MHz
+    const eta = Math.min(Math.max(parseFloat(inputEff.value) || 0, 0.1), 100) / 100;
+    const taperDb = Math.min(Math.max(parseFloat(inputTaper.value) || 0, 0), 25);
+    const Tsys = Math.max(parseFloat(inputTsys.value) || 0.1, 0.1); // K
+    const c = 299792458; // m/s
+    const freqHz = freq * 1e6;
+    const lambda = c / freqHz; // m
+    const Dm = D / 100;
+
+    const peakGainLin = eta * Math.pow((Math.PI * Dm) / lambda, 2);
+    const peakGainDbi = 10 * Math.log10(peakGainLin);
+    const gOverT = peakGainDbi - 10 * Math.log10(Tsys);
+    const noiseFigureDb = 10 * Math.log10(1 + Tsys / 290);
+
+    const kBeam = 58 + (Math.min(taperDb, 20) / 20) * 17;
+    const hpbwDeg = (kBeam * lambda) / Dm;
+    const hpbwRad = (hpbwDeg * Math.PI) / 180;
+    const omegaAntenna = 1.133 * hpbwRad * hpbwRad;
+    const omegaSun = 7.77e-5;
+
+    const freqGHz = freq / 1000;
+    const kBoltz = 1.380649e-23;
+    const sWm2Hz = f107 * 1e-22; // SFU -> W/m^2/Hz
+    const lambda2800 = c / 2.8e9;
+    const tb2800 = (sWm2Hz * lambda2800 * lambda2800) / (2 * kBoltz * omegaSun);
+    const calibA = tb2800 * Math.pow(2.8, 1.3);
+    const tSunQuiet = Math.max(6000, calibA / Math.pow(freqGHz, 1.3));
+    const fillFactor = Math.min(1, omegaSun / omegaAntenna);
+    const tSunAnt = tSunQuiet * fillFactor;
+    const sunNoiseDb = 10 * Math.log10((Tsys + tSunAnt) / Tsys);
+
+    statLambda.textContent = fmt(lambda * 100, 2) + ' cm';
+    statGain.textContent = fmt(peakGainDbi, 2) + ' dBi';
+    statGT.textContent = fmt(gOverT, 2) + ' dB/K';
+    statNF.textContent = fmt(noiseFigureDb, 2) + ' dB';
+    statSun.textContent = fmt(sunNoiseDb, 2) + ' dB';
+
+    // shape note based on f/D
+    if(fOverD > 0.6){
+      shapeNote.style.display = 'block';
+      shapeNote.textContent = t('shallow');
+    } else if(fOverD < 0.3){
+      shapeNote.style.display = 'block';
+      shapeNote.textContent = t('deep');
+    } else {
+      shapeNote.style.display = 'none';
+    }
+
+    // table rows: rim -> vertex
+    const rows = [];
+    for(let i = N - 1; i >= 0; i--){
+      const r = (R * i) / (N - 1);
+      const y = (r * r) / (4 * f);
+      rows.push({ idx: N - i, r, y, diam: r * 2 });
+    }
+    currentTableData = rows;
+
+    // fine curve points
+    const steps = 160;
+    const curve = [];
+    for(let i = 0; i <= steps; i++){
+      const r = -R + (2 * R * i) / steps;
+      const y = (r * r) / (4 * f);
+      curve.push([r, y]);
+    }
+
+    drawSVG(D, depth, R, f, curve, rows);
+    fillTable(rows);
+  }
+
+  function drawSVG(D, depth, R, f, curve, rows){
+    svg.innerHTML = '';
+    const W = 680;
+    const marginLeft = 110, marginRight = 50, marginTop = 60, marginBottom = 56;
+    const availW = W - marginLeft - marginRight;
+    const scale = availW / D;              // px per cm — SAME for x and y
+    const curveHeight = Math.max(depth * scale, 4);
+    const H = marginTop + curveHeight + marginBottom;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    const xMap = (r) => marginLeft + ((r + R) / (2 * R)) * availW;
+    const yMap = (y) => (marginTop + curveHeight) - (y / depth) * curveHeight;
+
+    // grid: same cm step both axes -> square cells = true proportion
+    const gridStep = niceNumber(D / 8);
+    gridCaption.textContent = t('gridCaption')(fmt(gridStep,0));
+
+    for(let g = -R; g <= R + 0.001; g += gridStep){
+      svg.appendChild(el('line', { x1:xMap(g), y1:marginTop-6, x2:xMap(g), y2:marginTop+curveHeight+6, stroke:'#1C2E47', 'stroke-width':1 }));
+    }
+    for(let g = 0; g <= depth + 0.001; g += gridStep){
+      svg.appendChild(el('line', { x1:marginLeft-6, y1:yMap(g), x2:marginLeft+availW+6, y2:yMap(g), stroke:'#1C2E47', 'stroke-width':1 }));
+    }
+
+    // axis of symmetry
+    svg.appendChild(el('line', { x1:xMap(0), y1:marginTop-20, x2:xMap(0), y2:marginTop+curveHeight+6, stroke:'#2E4160', 'stroke-width':1, 'stroke-dasharray':'3 4' }));
+    // rim reference
+    svg.appendChild(el('line', { x1:xMap(-R), y1:marginTop, x2:xMap(R), y2:marginTop, stroke:'#2E4160', 'stroke-width':1, 'stroke-dasharray':'3 4' }));
+
+    // curve path
+    const d = curve.map(([r,y], i) => `${i===0?'M':'L'} ${xMap(r).toFixed(2)} ${yMap(y).toFixed(2)}`).join(' ');
+    svg.appendChild(el('path', { d, fill:'none', stroke:'#5EEAD4', 'stroke-width':2.5 }));
+
+    // diameter dimension
+    svg.appendChild(el('line', { x1:xMap(-R), y1:marginTop-16, x2:xMap(R), y2:marginTop-16, stroke:'#FBBF24', 'stroke-width':1 }));
+    svg.appendChild(el('line', { x1:xMap(-R), y1:marginTop-21, x2:xMap(-R), y2:marginTop-11, stroke:'#FBBF24', 'stroke-width':1 }));
+    svg.appendChild(el('line', { x1:xMap(R), y1:marginTop-21, x2:xMap(R), y2:marginTop-11, stroke:'#FBBF24', 'stroke-width':1 }));
+    const dLabel = el('text', { x:xMap(0), y:marginTop-24, 'text-anchor':'middle', 'font-size':12, fill:'#FBBF24', class:'mono' });
+    dLabel.textContent = `D = ${fmt(D,0)} cm`;
+    svg.appendChild(dLabel);
+
+    // depth dimension
+    const xd = marginLeft - 28;
+    svg.appendChild(el('line', { x1:xd, y1:marginTop, x2:xd, y2:marginTop+curveHeight, stroke:'#FBBF24', 'stroke-width':1 }));
+    svg.appendChild(el('line', { x1:xd-6, y1:marginTop, x2:xd+6, y2:marginTop, stroke:'#FBBF24', 'stroke-width':1 }));
+    svg.appendChild(el('line', { x1:xd-6, y1:marginTop+curveHeight, x2:xd+6, y2:marginTop+curveHeight, stroke:'#FBBF24', 'stroke-width':1 }));
+    const midY = marginTop + curveHeight/2;
+    const depthLabel = el('text', { x:xd-16, y:midY, 'text-anchor':'middle', 'font-size':12, fill:'#FBBF24', class:'mono', transform:`rotate(-90 ${xd-16} ${midY})` });
+    depthLabel.textContent = `d = ${fmt(depth,1)} cm`;
+    svg.appendChild(depthLabel);
+
+    // sample points
+    rows.forEach(p => {
+      svg.appendChild(el('circle', { cx:xMap(p.r), cy:yMap(p.y), r:3.2, fill:'#0A1420', stroke:'#5EEAD4', 'stroke-width':1.6 }));
+      svg.appendChild(el('circle', { cx:xMap(-p.r), cy:yMap(p.y), r:3.2, fill:'#0A1420', stroke:'#5EEAD4', 'stroke-width':1.6 }));
+    });
+
+    // vertex
+    svg.appendChild(el('circle', { cx:xMap(0), cy:yMap(0), r:4.5, fill:'#FBBF24' }));
+    const vLabel = el('text', { x:xMap(0), y:marginTop+curveHeight+22, 'text-anchor':'middle', 'font-size':11, fill:'#FBBF24', class:'mono' });
+    vLabel.textContent = t('vertex');
+    svg.appendChild(vLabel);
+  }
+
+  function fillTable(rows){
+    tableBody.innerHTML = '';
+    rows.forEach((p, i) => {
+      const tr = document.createElement('tr');
+      if(p.r === 0) tr.classList.add('vertex-row');
+      if(i % 2 === 1) tr.style.background = 'var(--row-alt)';
+      tr.innerHTML = `<td>${p.idx}</td><td>${fmt(p.diam)}</td><td>${fmt(p.r)}</td><td>${fmt(p.y)}</td>`;
+      tableBody.appendChild(tr);
+    });
+  }
+
+  function exportCSV(){
+    let csv = t('csvHeader') + '\n';
+    currentTableData.forEach(p => {
+      csv += `${p.idx},${p.diam.toFixed(2)},${p.r.toFixed(2)},${p.y.toFixed(2)}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `profil-parabola-D${currentD}-d${currentDepth}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  [inputD, inputDepth, inputPoints, inputFreq, inputEff, inputTaper, inputTsys].forEach(inp => inp.addEventListener('input', compute));
+  exportBtn.addEventListener('click', exportCSV);
+  refreshBtn.addEventListener('click', fetchF107);
+
+  document.querySelectorAll('.lang-switch button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+
+  applyLang(); // render immediately (also renders drawing/table) so nothing waits on the network
+  fetchF107(); // then fetch live data in the background and refresh
+</script>
+</body>
+</html>

@@ -314,13 +314,17 @@
   };
 
   let lang = 'id';
-  try{
-    const saved = localStorage.getItem('pd_lang');
-    if(saved === 'id' || saved === 'en') lang = saved;
-    else lang = (navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en';
-  }catch(e){
+  (function initLang(){
+    // priority: ?lang=id|en in URL (used by the blog embed) > saved choice > browser language
+    let urlLang = null;
+    try{ urlLang = new URLSearchParams(window.location.search).get('lang'); }catch(e){}
+    if(urlLang === 'id' || urlLang === 'en'){ lang = urlLang; return; }
+    try{
+      const saved = localStorage.getItem('pd_lang');
+      if(saved === 'id' || saved === 'en'){ lang = saved; return; }
+    }catch(e){}
     lang = (navigator.language || 'id').toLowerCase().startsWith('id') ? 'id' : 'en';
-  }
+  })();
   const t = (key) => I18N[lang][key];
 
   function applyLang(){

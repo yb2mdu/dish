@@ -84,6 +84,10 @@
   .lang-switch{ display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:var(--panel); }
   .lang-switch button{ background:transparent; border:none; color:var(--sub); font-size:12px; padding:6px 12px; cursor:pointer; letter-spacing:1px; }
   .lang-switch button.active{ background:var(--teal); color:var(--bg); font-weight:600; }
+  .seg{ display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:var(--bg); width:100%; }
+  .seg button{ flex:1; background:transparent; border:none; color:var(--sub); font-size:12px; padding:8px 10px; cursor:pointer; }
+  .seg button.active{ background:var(--teal); color:var(--bg); font-weight:600; }
+  input:disabled{ opacity:0.65; cursor:not-allowed; }
   .formula-note{ font-size:11px; color:var(--faint); margin-top:16px; }
 </style>
 </head>
@@ -144,13 +148,32 @@
           <input type="number" id="inputFreq" value="1296" class="mono">
         </div>
         <div>
-          <label class="field-label">APERTURE EFFICIENCY (%)</label>
+          <label class="field-label" data-i18n="lblEffMode">MODE EFISIENSI</label>
+          <div class="seg mono" id="effSeg">
+            <button type="button" data-mode="manual" class="active" data-i18n="modeManual">Manual</button>
+            <button type="button" data-mode="feed" data-i18n="modeFeed">Dari feed</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" data-i18n="lblEff">APERTURE EFFICIENCY (%)</label>
           <input type="number" id="inputEff" value="55" class="mono">
         </div>
         <div>
-          <label class="field-label">ILLUMINATION TAPER (dB)</label>
+          <label class="field-label" data-i18n="lblTaper">ILLUMINATION TAPER (dB)</label>
           <input type="number" id="inputTaper" value="12" class="mono">
-          <div class="hint" data-i18n="hintTaper">Edge taper feed, memengaruhi lebar berkas &amp; spillover.</div>
+          <div class="hint" data-i18n="hintTaper">Level pola feed di tepi piring relatif puncaknya (dB).</div>
+        </div>
+        <div id="feedOnly" style="display:none; flex-direction:column; gap:16px;">
+          <div>
+            <label class="field-label" data-i18n="lblSurf">GALAT PERMUKAAN RMS (mm)</label>
+            <input type="number" id="inputSurf" value="2" step="0.1" class="mono">
+            <div class="hint" data-i18n="hintSurf">Deviasi permukaan dari parabola ideal, tegak lurus permukaan.</div>
+          </div>
+          <div>
+            <label class="field-label" data-i18n="lblOther">EFISIENSI LAIN (%)</label>
+            <input type="number" id="inputOther" value="72" class="mono">
+            <div class="hint" data-i18n="hintOther">Blockage, rugi feed, backlobe, fasa, dll. (tipikal 65-80%) — tidak dimodelkan.</div>
+          </div>
         </div>
         <div>
           <label class="field-label">SYSTEM NOISE T_sys (K)</label>
@@ -178,6 +201,23 @@
         <div class="stat-row"><span class="label mono">Noise Figure</span><span class="value mono" id="statNF">—</span></div>
         <div class="stat-row"><span class="label mono" data-i18n="lblSun">Sun Noise (est.)</span><span class="value mono accent" id="statSun">—</span></div>
         <div class="hint" data-i18n="hintSun">Sun Noise dikalibrasi dari fluks matahari F10.7 harian (NOAA SWPC), diekstrapolasi ke frekuensi target — tetap estimasi, bukan hasil ukur langsung.</div>
+      </div>
+
+      <div class="stats">
+        <span class="mono" style="font-size:11px; letter-spacing:2px; color:var(--teal); display:block;" data-i18n="secEff">EFISIENSI &amp; TOLERANSI</span>
+        <div id="feedRows" style="display:none; flex-direction:column; gap:10px;">
+          <div class="stat-row"><span class="label mono" data-i18n="lblTheta">Sudut tepi piring (θ0)</span><span class="value mono" id="effTheta">—</span></div>
+          <div class="stat-row"><span class="label mono" data-i18n="lblSpill">Spillover (ηs)</span><span class="value mono" id="effSpill">—</span></div>
+          <div class="stat-row"><span class="label mono" data-i18n="lblIllum">Iluminasi (ηi)</span><span class="value mono" id="effIllum">—</span></div>
+          <div class="stat-row"><span class="label mono" data-i18n="lblRuze">Permukaan (Ruze)</span><span class="value mono" id="effRuze">—</span></div>
+          <div class="stat-row"><span class="label mono" data-i18n="lblOtherR">Efisiensi lain</span><span class="value mono" id="effOther">—</span></div>
+          <div class="stat-row"><span class="label mono" data-i18n="lblTotal">Efisiensi total</span><span class="value mono accent" id="effTotal">—</span></div>
+          <div class="stat-row"><span class="label mono" data-i18n="lblOpt">Taper optimum</span><span class="value mono accent" id="effOpt">—</span></div>
+          <div class="hint" id="effWarn" style="display:none; color:var(--amber);"></div>
+          <div class="hint" data-i18n="hintEff">Model idealis: pola feed cos^n hanya ke depan. Feed nyata (choke ring/septum) berbeda — pakai sebagai panduan perancangan.</div>
+        </div>
+        <div class="stat-row"><span class="label mono" data-i18n="lblTol05">Toleransi RMS (loss 0,5 dB)</span><span class="value mono" id="tol05">—</span></div>
+        <div class="stat-row"><span class="label mono" data-i18n="lblTol10">Toleransi RMS (loss 1 dB)</span><span class="value mono" id="tol10">—</span></div>
       </div>
 
       <button class="export-btn" id="exportBtn">
@@ -241,6 +281,21 @@
   const statGT = document.getElementById('statGT');
   const statNF = document.getElementById('statNF');
   const statSun = document.getElementById('statSun');
+  const inputSurf = document.getElementById('inputSurf');
+  const inputOther = document.getElementById('inputOther');
+  const feedOnly = document.getElementById('feedOnly');
+  const feedRows = document.getElementById('feedRows');
+  const effWarn = document.getElementById('effWarn');
+  const effTheta = document.getElementById('effTheta');
+  const effSpill = document.getElementById('effSpill');
+  const effIllum = document.getElementById('effIllum');
+  const effRuze = document.getElementById('effRuze');
+  const effOther = document.getElementById('effOther');
+  const effTotal = document.getElementById('effTotal');
+  const effOpt = document.getElementById('effOpt');
+  const tol05El = document.getElementById('tol05');
+  const tol10El = document.getElementById('tol10');
+  let effMode = 'manual';
   const refreshBtn = document.getElementById('refreshF107');
   const refreshIcon = document.getElementById('refreshIcon');
   const f107Badge = document.getElementById('f107Badge');
@@ -266,7 +321,19 @@
       hintPoints: 'Semakin banyak titik, semakin mulus lengkungan yang bisa dibentuk.',
       lblFocal: 'Panjang Fokus (f)', lblFD: 'Rasio f/D',
       secParams: 'PARAMETER RF', lblFreq: 'FREKUENSI (MHz)',
-      hintTaper: 'Edge taper feed, memengaruhi lebar berkas &amp; spillover.',
+      hintTaper: 'Level pola feed di tepi piring relatif puncaknya (dB).',
+      lblEffMode: 'MODE EFISIENSI', modeManual: 'Manual', modeFeed: 'Dari feed',
+      lblEff: 'APERTURE EFFICIENCY (%)', lblTaper: 'ILLUMINATION TAPER (dB)',
+      lblSurf: 'GALAT PERMUKAAN RMS (mm)',
+      hintSurf: 'Deviasi permukaan dari parabola ideal, tegak lurus permukaan.',
+      lblOther: 'EFISIENSI LAIN (%)',
+      hintOther: 'Blockage, rugi feed, backlobe, fasa, dll. (tipikal 65-80%) — tidak dimodelkan.',
+      secEff: 'EFISIENSI &amp; TOLERANSI',
+      lblTheta: 'Sudut tepi piring (θ0)', lblSpill: 'Spillover (ηs)', lblIllum: 'Iluminasi (ηi)',
+      lblRuze: 'Permukaan (Ruze)', lblOtherR: 'Efisiensi lain', lblTotal: 'Efisiensi total', lblOpt: 'Taper optimum',
+      lblTol05: 'Toleransi RMS (loss 0,5 dB)', lblTol10: 'Toleransi RMS (loss 1 dB)',
+      hintEff: 'Model idealis: pola feed cos^n hanya ke depan. Feed nyata (choke ring/septum) berbeda — pakai sebagai panduan perancangan.',
+      warnFD: 'f/D terlalu kecil (sudut tepi > 85°): model feed tidak akurat.',
       secResults: 'HASIL RF', refresh: 'refresh',
       lblLambda: 'Wave Length (λ)', lblSun: 'Sun Noise (est.)',
       hintSun: 'Sun Noise dikalibrasi dari fluks matahari F10.7 harian (NOAA SWPC), diekstrapolasi ke frekuensi target — tetap estimasi, bukan hasil ukur langsung.',
@@ -293,7 +360,19 @@
       hintPoints: 'More points give a smoother curve when building the dish.',
       lblFocal: 'Focal Length (f)', lblFD: 'f/D Ratio',
       secParams: 'RF PARAMETERS', lblFreq: 'FREQUENCY (MHz)',
-      hintTaper: 'Feed edge taper; affects beamwidth &amp; spillover.',
+      hintTaper: 'Feed pattern level at the dish edge relative to its peak (dB).',
+      lblEffMode: 'EFFICIENCY MODE', modeManual: 'Manual', modeFeed: 'From feed',
+      lblEff: 'APERTURE EFFICIENCY (%)', lblTaper: 'ILLUMINATION TAPER (dB)',
+      lblSurf: 'SURFACE ERROR RMS (mm)',
+      hintSurf: 'Deviation of the surface from the ideal paraboloid, normal to the surface.',
+      lblOther: 'OTHER EFFICIENCY (%)',
+      hintOther: 'Blockage, feed loss, backlobe, phase error, etc. (typical 65-80%) — not modelled.',
+      secEff: 'EFFICIENCY &amp; TOLERANCE',
+      lblTheta: 'Dish edge angle (θ0)', lblSpill: 'Spillover (ηs)', lblIllum: 'Illumination (ηi)',
+      lblRuze: 'Surface (Ruze)', lblOtherR: 'Other efficiency', lblTotal: 'Total efficiency', lblOpt: 'Optimum taper',
+      lblTol05: 'RMS tolerance (0.5 dB loss)', lblTol10: 'RMS tolerance (1 dB loss)',
+      hintEff: 'Idealised model: forward-only cos^n feed pattern. Real feeds (choke ring/septum) differ — use as a design guide.',
+      warnFD: 'f/D too small (edge angle > 85°): feed model is inaccurate.',
       secResults: 'RF RESULTS', refresh: 'refresh',
       lblLambda: 'Wavelength (λ)', lblSun: 'Sun Noise (est.)',
       hintSun: 'Sun Noise is calibrated from the daily F10.7 solar flux (NOAA SWPC) and extrapolated to the target frequency — still an estimate, not a direct measurement.',
@@ -355,6 +434,39 @@
   function fmt(n, d=2){
     return Number(n).toLocaleString(I18N[lang].locale, {minimumFractionDigits:d, maximumFractionDigits:d});
   }
+  // ---- prime-focus feed efficiency model (power pattern F(theta) = cos^n(theta)) ----
+  // theta0: half-angle subtended by the dish at the focus, tan(theta0/2) = D/(4f) = 1/(4 f/D)
+  function feedEfficiency(fd, taperDb){
+    let theta0 = 2 * Math.atan(1 / (4 * fd));
+    const limited = theta0 > 85 * Math.PI / 180;
+    if(limited) theta0 = 85 * Math.PI / 180;
+    const c0 = Math.cos(theta0);
+    const n = (-taperDb / 10 * Math.LN10) / Math.log(c0); // cos^n(theta0) = 10^(-T/10)
+    const spill = 1 - Math.pow(c0, n + 1);                 // power inside theta0 / total forward power
+    // illumination efficiency (Silver): 2 cot^2(t0/2) * [int sqrt(F) tan(t/2) dt]^2 / int F sin(t) dt
+    const steps = 200, h = theta0 / steps;
+    let sum = 0;
+    for(let i = 0; i <= steps; i++){
+      const th = i * h;
+      const g = Math.pow(Math.cos(th), n / 2) * Math.tan(th / 2);
+      sum += g * (i === 0 || i === steps ? 1 : (i % 2 ? 4 : 2));
+    }
+    const num = sum * h / 3;
+    const den = (1 - Math.pow(c0, n + 1)) / (n + 1);
+    const cot = 1 / Math.tan(theta0 / 2);
+    const illum = 2 * cot * cot * num * num / den;
+    return { theta0, n, spill, illum, limited };
+  }
+  function optimumTaper(fd){
+    let best = { t: 0, eff: 0 };
+    for(let T = 3; T <= 25.001; T += 0.25){
+      const r = feedEfficiency(fd, T);
+      const e = r.spill * r.illum;
+      if(e > best.eff) best = { t: T, eff: e };
+    }
+    return best;
+  }
+
   function niceNumber(range){
     if(range <= 0) return 1;
     const exponent = Math.floor(Math.log10(range));
@@ -435,13 +547,37 @@
 
     // ---- RF performance estimates ----
     const freq = Math.max(parseFloat(inputFreq.value) || 0.1, 0.1); // MHz
-    const eta = Math.min(Math.max(parseFloat(inputEff.value) || 0, 0.1), 100) / 100;
+    let eta = Math.min(Math.max(parseFloat(inputEff.value) || 0, 0.1), 100) / 100;
     const taperDb = Math.min(Math.max(parseFloat(inputTaper.value) || 0, 0), 25);
     const Tsys = Math.max(parseFloat(inputTsys.value) || 0.1, 0.1); // K
     const c = 299792458; // m/s
     const freqHz = freq * 1e6;
     const lambda = c / freqHz; // m
     const Dm = D / 100;
+
+    // ---- feed-based efficiency + surface tolerance (Ruze) ----
+    const epsMm = Math.max(parseFloat(inputSurf.value) || 0, 0);
+    const otherEff = Math.min(Math.max(parseFloat(inputOther.value) || 0, 1), 100) / 100;
+    const ruzeEta = Math.exp(-Math.pow(4 * Math.PI * (epsMm / 1000) / lambda, 2));
+    const fe = feedEfficiency(fOverD, taperDb);
+    const opt = optimumTaper(fOverD);
+    const tolMm = (lossDb) => (lambda * 1000 * Math.sqrt(lossDb / 10 * Math.LN10)) / (4 * Math.PI);
+    if(effMode === 'feed'){
+      eta = Math.min(Math.max(fe.spill * fe.illum * ruzeEta * otherEff, 0.001), 1);
+      inputEff.value = (eta * 100).toFixed(1);
+    }
+    const pct = (x) => fmt(x * 100, 1) + ' %';
+    effTheta.textContent = fmt(fe.theta0 * 180 / Math.PI, 1) + '°';
+    effSpill.textContent = pct(fe.spill);
+    effIllum.textContent = pct(fe.illum);
+    effRuze.textContent = pct(ruzeEta) + ' (' + fmt(-10 * Math.log10(ruzeEta), 2) + ' dB)';
+    effOther.textContent = pct(otherEff);
+    effTotal.textContent = pct(fe.spill * fe.illum * ruzeEta * otherEff);
+    effOpt.textContent = fmt(opt.t, 1) + ' dB → ' + pct(opt.eff);
+    effWarn.style.display = fe.limited ? 'block' : 'none';
+    effWarn.textContent = fe.limited ? t('warnFD') : '';
+    tol05El.textContent = fmt(tolMm(0.5), 2) + ' mm (λ/' + fmt(lambda * 1000 / tolMm(0.5), 0) + ')';
+    tol10El.textContent = fmt(tolMm(1.0), 2) + ' mm (λ/' + fmt(lambda * 1000 / tolMm(1.0), 0) + ')';
 
     const peakGainLin = eta * Math.pow((Math.PI * Dm) / lambda, 2);
     const peakGainDbi = 10 * Math.log10(peakGainLin);
@@ -595,7 +731,16 @@
     URL.revokeObjectURL(url);
   }
 
-  [inputD, inputDepth, inputPoints, inputFreq, inputEff, inputTaper, inputTsys].forEach(inp => inp.addEventListener('input', compute));
+  [inputD, inputDepth, inputPoints, inputFreq, inputEff, inputTaper, inputTsys, inputSurf, inputOther].forEach(inp => inp.addEventListener('input', compute));
+  document.querySelectorAll('#effSeg button').forEach(b => b.addEventListener('click', () => {
+    effMode = b.dataset.mode;
+    document.querySelectorAll('#effSeg button').forEach(x => x.classList.toggle('active', x === b));
+    const feed = effMode === 'feed';
+    feedOnly.style.display = feed ? 'flex' : 'none';
+    feedRows.style.display = feed ? 'flex' : 'none';
+    inputEff.disabled = feed;
+    compute();
+  }));
   exportBtn.addEventListener('click', exportCSV);
   refreshBtn.addEventListener('click', fetchF107);
 
